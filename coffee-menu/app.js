@@ -289,7 +289,9 @@
     const addr = cafe && (cafe.address || cafe.city);
     const city = cafe?.branch ? branchCity(cafe.branch) : cafe?.city;
     const sub = cafe ? [cafe.address && city, cafe.hours].filter(Boolean).join(' · ') : '';
-    const mapQuery = cafe ? encodeURIComponent([city, cafe.address].filter(Boolean).join(', ')) : '';
+    const branchLink = cafe?.branch
+      ? `https://the-fabulous.github.io/secretbox/#/branch/${encodeURIComponent(cafe.branch.id)}`
+      : null;
     document.title = cafe ? `${cafe.name} — ${BRAND.name}` : BRAND.name;
 
     const topbar = $('#topbar');
@@ -297,13 +299,13 @@
     topbar.innerHTML = `
       <div class="top-left">
         ${addr ? `
-          <a class="address" href="https://2gis.kz/search/${mapQuery}" target="_blank" rel="noopener" title="${esc(T('open_map'))}">
+          ${branchLink ? `<a class="address" href="${esc(branchLink)}" target="_blank" rel="noopener" title="${esc(T('open_map'))}">` : '<div class="address">'}
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12Z"/><circle cx="12" cy="10" r="2.6"/></svg>
             <span class="address-text">
               <b>${esc(cafe.address || cafe.city)}</b>
               ${sub ? `<small>${esc(sub)}</small>` : ''}
             </span>
-          </a>` : ''}
+          ${branchLink ? '</a>' : '</div>'}` : ''}
         ${cafe?.branch ? `<a class="branch-change" href="${esc(branchUrl(cafe, 'choose', true))}">${esc(T('branch_change'))}</a>` : ''}
         ${cafe && state.table ? `<span class="table-pill">🪑 ${esc(T('table', { n: state.table }))}</span>` : ''}
         ${state.staff ? `

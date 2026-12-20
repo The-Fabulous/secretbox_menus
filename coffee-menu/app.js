@@ -202,12 +202,7 @@
       </div>`;
   }
 
-  const BEAN_MARK = `
-    <svg class="logo-mark" viewBox="0 0 48 48" aria-hidden="true">
-      <circle cx="24" cy="24" r="23" fill="var(--accent)" stroke="none"/>
-      <ellipse cx="24" cy="24" rx="9" ry="13" fill="#fff8f0" stroke="none" transform="rotate(30 24 24)"/>
-      <path d="M19 14c5 5 5 15 10 20" stroke="var(--accent)" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-    </svg>`;
+  const BRAND_MARK = '<span class="brand-mark" aria-hidden="true">S</span>';
 
   const SEARCH_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>';
   const FILTER_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>';
@@ -293,7 +288,9 @@
     const mapQuery = cafe ? encodeURIComponent([cafe.city, cafe.address].filter(Boolean).join(', ')) : '';
     document.title = cafe ? `${cafe.name} — ${BRAND.name}` : BRAND.name;
 
-    $('#topbar').innerHTML = `
+    const topbar = $('#topbar');
+    topbar.classList.toggle('is-catalog', !cafe);
+    topbar.innerHTML = `
       <div class="top-left">
         ${addr ? `
           <a class="address" href="https://2gis.kz/search/${mapQuery}" target="_blank" rel="noopener" title="${esc(T('open_map'))}">
@@ -312,8 +309,8 @@
       </div>
 
       <a class="logo" href="${canSwitch ? './' : '#'}" ${canSwitch ? `title="${esc(T('switch_cafe'))}"` : ''}>
-        ${cafe ? logo(cafe.logo, name, 'logo-mark') : BEAN_MARK}
-        <span class="logo-text">${esc(name)}</span>
+        ${cafe ? `${logo(cafe.logo, name, 'logo-mark')}<span class="logo-text">${esc(name)}</span>` : `
+          <span class="brand-wordmark">${BRAND_MARK}<span class="logo-text">${esc(name)}<span class="brand-period" aria-hidden="true">.</span></span></span>`}
       </a>
 
       <div class="top-right">
@@ -1375,7 +1372,16 @@
       return;
     }
     showScreen(`
-      <h2 class="screen-title">${T('choose_cafe')}</h2>
+      <div class="catalog-hero">
+        <div>
+          <p class="catalog-eyebrow">${esc(T('catalog_label'))}</p>
+          <h1>${esc(T('choose_cafe'))}<span class="brand-period" aria-hidden="true">.</span></h1>
+          <p class="catalog-subtitle">${esc(T('catalog_intro'))}</p>
+        </div>
+        <span class="catalog-stamp" aria-hidden="true">
+          <svg viewBox="0 0 32 32"><path d="M7 14h16v6a5 5 0 0 1-5 5h-6a5 5 0 0 1-5-5v-6Zm16 2h3a2.5 2.5 0 0 1 0 5h-3M5 28h20M12 11c-2-2 2-3 0-5m5 5c-2-2 2-4 0-7"/></svg>
+        </span>
+      </div>
       <div class="cafes">
         ${cafes.map((c, i) => {
           const res = menus[i];

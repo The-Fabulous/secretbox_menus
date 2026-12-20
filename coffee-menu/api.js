@@ -116,6 +116,46 @@ const API = (() => {
     return { brand: { name: str(brand.name) || 'Меню', logo: str(brand.logo) }, cafes };
   }
 
+  // Names used by the public SecretBox map for known menu tabs.
+  const MAP_SHOPS = new Map([['ayu_menu', 'ayu'], ['master_coffee', 'master']]);
+  const MAP_SEED = 'https://raw.githubusercontent.com/The-Fabulous/secretbox/main/backend/branches_seed.json';
+  const BRANCH_SNAPSHOT = 'data/secretbox-branches.json';
+
+  async function readBranchSource(url, timeout) {
+    const res = await fetch(url, { cache: 'no-cache', signal: AbortSignal.timeout(timeout) });
+    if (!res.ok) throw new DataError(`Не удалось загрузить филиалы (${res.status}).`, url);
+    return res.json();
+  }
+
+  async function getBranches(cafe, apiUrl) {
+    let rows;
+    if (apiUrl) {
+      try {
+        const collection = await readBranchSource(apiUrl, 8000);
+        if (collection?.type !== 'FeatureCollection' || !Array.isArray(collection.features)) throw Error('Invalid GeoJSON');
+        // An empty response is authoritative: do not revive deleted branches from the seed.
+        rows = collection.features.map(feature => feature?.properties);
+      } catch { /* Use the same public seed the map is built with. */ }
+    }
+    if (!rows) {
+      try {
+        const seed = await readBranchSource(MAP_SEED, 3500);
+        if (Array.isArray(seed)) rows = seed;
+      } catch { /* Keep working when both external sources are unavailable. */ }
+    }
+    if (!rows) rows = (await getJSON(BRANCH_SNAPSHOT))?.branches;
+    if (!Array.isArray(rows)) throw new DataError('Не удалось прочитать список филиалов.', BRANCH_SNAPSHOT);
+    const shop = MAP_SHOPS.get(cafe.id) || cafe.name.trim().toLowerCase();
+    const seen = new Set();
+    return rows.filter(b => {
+      if (!b || typeof b.shop !== 'string' || b.shop.trim().toLowerCase() !== shop
+        || typeof b.id !== 'string' || !/^[a-z0-9-]+$/.test(b.id) || ['none', 'choose'].includes(b.id)
+        || typeof b.address !== 'string' || !b.address.trim() || typeof b.city !== 'string' || seen.has(b.id)) return false;
+      seen.add(b.id);
+      return true;
+    });
+  }
+
   // Пути внутри вкладки относительны её JSON: папку можно переносить целиком.
   function assetURL(path, jsonFile) {
     return present(path) ? new URL(String(path), new URL(jsonFile, document.baseURI)).href : null;
@@ -291,11 +331,11 @@ const API = (() => {
     try {
       const raw = (await getJSON('data/config.json')) || {};
       const https = v => (str(v) && /^https:\/\//.test(v) ? String(v).replace(/\/+$/, '') : null);
-      return { gemmaHealthUrl: https(raw.gemma_health_url), gemmaUrl: https(raw.gemma_url) || DEFAULT_GEMMA_URL };
+      return { gemmaHealthUrl: https(raw.gemma_health_url), gemmaUrl: https(raw.gemma_url) || DEFAULT_GEMMA_URL, branchesApiUrl: https(raw.branches_api_url) };
     } catch {
       return { gemmaHealthUrl: null, gemmaUrl: DEFAULT_GEMMA_URL };
     }
   }
 
-  return { getStyles, getCafes, getTags, getMenu, getConfig, DataError };
+  return { getStyles, getCafes, getBranches, getTags, getMenu, getConfig, DataError };
 })();

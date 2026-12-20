@@ -69,7 +69,7 @@
   }
 
   // Всё, что гость сохраняет, живёт только в его браузере. Ключи — с id кофейни.
-  const storeKey = name => `${name}:${MENU.cafe.id}`;
+  const storeKey = name => `${name}:${MENU.cafe.id}${MENU.cafe.branch && ['order', 'comment'].includes(name) ? `:${MENU.cafe.branch.id}` : ''}`;
   function readStore(key, fallback) {
     try { const v = JSON.parse(localStorage.getItem(key)); return v ?? fallback; } catch { return fallback; }
   }
@@ -161,7 +161,10 @@
   }
   const orderCount = () => orderLines().reduce((s, l) => s + l.qty, 0);
   const orderTotal = () => orderLines().reduce((s, l) => s + l.unit * l.qty, 0);
-  const pickupSettings = () => PickupModule.config(MENU.cafe.modules?.pickup);
+  const pickupSettings = () => {
+    const config = PickupModule.config(MENU.cafe.modules?.pickup);
+    return MENU.cafe.branch ? { ...config, address: MENU.cafe.branch.address } : config;
+  };
   const deliverySettings = () => DeliveryModule.config(MENU.cafe.modules?.delivery);
   const orderModes = () => ['hall', 'togo', ...(pickupSettings().enabled ? ['pickup'] : []),
     ...(deliverySettings().enabled ? ['delivery'] : [])];
@@ -284,8 +287,9 @@
   function renderHeader(cafe, canSwitch) {
     const name = cafe ? cafe.name : BRAND.name;
     const addr = cafe && (cafe.address || cafe.city);
-    const sub = cafe ? [cafe.address && cafe.city, cafe.hours].filter(Boolean).join(' · ') : '';
-    const mapQuery = cafe ? encodeURIComponent([cafe.city, cafe.address].filter(Boolean).join(', ')) : '';
+    const city = cafe?.branch ? branchCity(cafe.branch) : cafe?.city;
+    const sub = cafe ? [cafe.address && city, cafe.hours].filter(Boolean).join(' · ') : '';
+    const mapQuery = cafe ? encodeURIComponent([city, cafe.address].filter(Boolean).join(', ')) : '';
     document.title = cafe ? `${cafe.name} — ${BRAND.name}` : BRAND.name;
 
     const topbar = $('#topbar');
@@ -300,6 +304,7 @@
               ${sub ? `<small>${esc(sub)}</small>` : ''}
             </span>
           </a>` : ''}
+        ${cafe?.branch ? `<a class="branch-change" href="${esc(branchUrl(cafe, 'choose', true))}">${esc(T('branch_change'))}</a>` : ''}
         ${cafe && state.table ? `<span class="table-pill">🪑 ${esc(T('table', { n: state.table }))}</span>` : ''}
         ${state.staff ? `
           <a class="api-chip" href="admin.html">Управление меню</a>
@@ -1179,6 +1184,8 @@
       money = makeMoney(MENU.currency);
       renderMenuPage();
       if (state.stack.length) renderModal(false);
+    } else if (state.branchPicker) {
+      showBranchPicker();
     } else if (state.picker) {
       showPicker();
     } else if (state.error) {
@@ -1390,7 +1397,7 @@
           const count = m ? m.items.length : 0;
           const status = !m ? T('menu_error') : count ? I18N.items(count) : T('menu_empty');
           return `
-            <a class="cafe-card ${m ? '' : 'broken'}" href="?cafe=${encodeURIComponent(c.id)}">
+            <a class="cafe-card ${m ? '' : 'broken'}" href="${esc(branchUrl(c, 'choose'))}">
               ${logo(c.logo, c.name, 'cafe-logo')}
               <span class="cafe-info">
                 <b>${esc(c.name)}</b>
@@ -1401,6 +1408,38 @@
             </a>`;
         }).join('')}
       </div>`);
+  }
+
+  function branchUrl(cafe, branch, keepTable = false) {
+    const params = new URLSearchParams({ cafe: cafe.id, branch });
+    const table = new URLSearchParams(location.search).get('table');
+    if (keepTable && table) params.set('table', table);
+    return `?${params}`;
+  }
+
+  const branchCity = branch => branch.city === 'astana' ? T('branch_city_astana') : branch.city;
+
+  function showBranchPicker() {
+    const { cafe, branches } = state.branchPicker;
+    renderHeader(null, false);
+    const options = branches.length ? branches.map(branch => ({
+      id: branch.id, name: branch.address, detail: branchCity(branch),
+    })) : [{ id: 'none', name: T('branch_none'), detail: T('branch_general') }];
+    showScreen(`
+      <a class="branch-back" href="./">← ${esc(T('branch_back'))}</a>
+      <div class="catalog-hero branch-hero">
+        <div>
+          <p class="catalog-eyebrow">${esc(cafe.name)}</p>
+          <h1>${esc(T('branch_choose'))}<span class="brand-period" aria-hidden="true">.</span></h1>
+          <p class="catalog-subtitle">${esc(T(branches.length ? 'branch_shared_menu' : 'branch_missing'))}</p>
+        </div>
+        ${logo(cafe.logo, cafe.name, 'cafe-logo')}
+      </div>
+      <ul class="cafes branch-list">${options.map(option => `
+        <li><a class="cafe-card branch-option" href="${esc(branchUrl(cafe, option.id, true))}">
+          <span class="cafe-info"><b>${esc(option.name)}</b><small>${esc(option.detail)}</small></span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+        </a></li>`).join('')}</ul>`);
   }
 
   function renderError(err) {
@@ -1482,7 +1521,20 @@
       const cafe = cafes.find(c => c.id === wanted) || (cafes.length === 1 ? cafes[0] : null);
       if (!cafe) return renderPicker(cafes);
 
+      const selected = new URLSearchParams(location.search).get('branch');
+      let branch = null;
+      if (selected !== null) {
+        const branches = await API.getBranches(cafe, CONFIG.branchesApiUrl);
+        branch = branches.find(b => b.id === selected) || null;
+        if (!branch && !(selected === 'none' && branches.length === 0)) {
+          state.branchPicker = { cafe, branches };
+          showBranchPicker();
+          autoCheckApi();
+          return;
+        }
+      }
       MENU = await API.getMenu(cafe, styles);
+      if (branch) MENU.cafe = { ...cafe, branch, address: branch.address, city: branchCity(branch), hours: null };
       canSwitchCafe = cafes.length > 1;
       startMenu();
     } catch (err) {

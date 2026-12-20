@@ -127,7 +127,11 @@ const API = (() => {
     return res.json();
   }
 
-  async function getBranches(cafe, apiUrl) {
+  function branchNetworkKey(cafe) {
+    return MAP_SHOPS.get(cafe.id) || cafe.name.trim().toLowerCase();
+  }
+
+  async function getAllBranches(apiUrl) {
     let rows;
     if (apiUrl) {
       try {
@@ -148,15 +152,19 @@ const API = (() => {
     }
     if (!rows) rows = (await getJSON(BRANCH_SNAPSHOT))?.branches;
     if (!Array.isArray(rows)) throw new DataError('Не удалось прочитать список филиалов.', BRANCH_SNAPSHOT);
-    const shop = MAP_SHOPS.get(cafe.id) || cafe.name.trim().toLowerCase();
     const seen = new Set();
     return rows.filter(b => {
-      if (!b || typeof b.shop !== 'string' || b.shop.trim().toLowerCase() !== shop
+      if (!b || typeof b.shop !== 'string' || !b.shop.trim()
         || typeof b.id !== 'string' || !/^[a-z0-9-]+$/.test(b.id) || ['none', 'choose'].includes(b.id)
         || typeof b.address !== 'string' || !b.address.trim() || typeof b.city !== 'string' || seen.has(b.id)) return false;
       seen.add(b.id);
       return true;
     });
+  }
+
+  async function getBranches(cafe, apiUrl) {
+    const shop = branchNetworkKey(cafe);
+    return (await getAllBranches(apiUrl)).filter(branch => branch.shop.trim().toLowerCase() === shop);
   }
 
   // Пути внутри вкладки относительны её JSON: папку можно переносить целиком.
@@ -340,5 +348,5 @@ const API = (() => {
     }
   }
 
-  return { getStyles, getCafes, getBranches, getTags, getMenu, getConfig, DataError };
+  return { getStyles, getCafes, getBranches, getAllBranches, branchNetworkKey, getTags, getMenu, getConfig, DataError };
 })();

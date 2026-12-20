@@ -1428,7 +1428,8 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
             </a>`;
         }).join('')}
-      </div>`);
+      </div>
+      <p class="catalog-demo-link"><a href="network-admin.html">${esc(T('network_demo'))}</a></p>`);
   }
 
   function branchUrl(cafe, branch, keepTable = false) {

@@ -134,7 +134,10 @@ const API = (() => {
         const collection = await readBranchSource(apiUrl, 8000);
         if (collection?.type !== 'FeatureCollection' || !Array.isArray(collection.features)) throw Error('Invalid GeoJSON');
         // An empty response is authoritative: do not revive deleted branches from the seed.
-        rows = collection.features.map(feature => feature?.properties);
+        rows = collection.features.map(feature => {
+          const point = feature?.geometry?.type === 'Point' ? feature.geometry.coordinates : null;
+          return { ...feature?.properties, lon: point?.[0], lat: point?.[1] };
+        });
       } catch { /* Use the same public seed the map is built with. */ }
     }
     if (!rows) {

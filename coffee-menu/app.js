@@ -952,6 +952,10 @@
             data-dine="${mode}" aria-pressed="${state.dineIn === mode}">${esc(modeLabel(mode, state.table))}</button>`).join('')}
         </div>
         ${fulfillmentView(quote)}
+        <section class="cart-branches" data-cart-branches data-map-lang="${esc(I18N.lang)}" aria-labelledby="cartBranchesTitle">
+          <h3 class="pm-h" id="cartBranchesTitle">${esc(T('cart_branch_map'))}</h3>
+          <p class="hint" data-branch-status role="status">${esc(T('loading'))}</p>
+        </section>
 
         <h3 class="pm-h">${T(state.dineIn === 'pickup' ? 'pickup_when' : state.dineIn === 'delivery' ? 'delivery_when' : 'when')}</h3>
         <div class="times">
@@ -985,9 +989,13 @@
   const viewLabel = top => (top.type === 'product' ? L(BY_ID[top.id], 'name')
     : T({ order: 'your_order', filters: 'filters', profile: 'profile', api: 'api_title', receipt: 'demo_saved' }[top.type]));
 
+  let cartMapCleanup = null;
+  const discardCartMap = () => { cartMapCleanup?.(); cartMapCleanup = null; };
+
   function renderModal(resetScroll) {
     const top = state.stack[state.stack.length - 1];
     if (!top) {
+      discardCartMap();
       overlay.classList.remove('open');
       document.body.classList.remove('locked');
       setTimeout(() => { if (!state.stack.length) { overlay.hidden = true; sheet.innerHTML = ''; } }, 250);
@@ -997,6 +1005,10 @@
     const scroller = sheet.querySelector('.sheet-scroll');
     const prevScroll = scroller && !resetScroll ? scroller.scrollTop : 0;
     const canBack = state.stack.length > 1;
+    const oldMap = sheet.querySelector('[data-cart-branches]');
+    const keepMap = top.type === 'order' && orderLines().length && oldMap?.dataset.mapLang === I18N.lang;
+    if (keepMap) oldMap.remove();
+    else discardCartMap();
 
     sheet.className = `sheet ${top.type === 'product' ? 'product' : 'order'}`;
     sheet.setAttribute('aria-label', viewLabel(top));
@@ -1023,6 +1035,13 @@
       overlay.classList.add('open');
     }
     document.body.classList.add('locked');
+    const newMap = sheet.querySelector('[data-cart-branches]');
+    if (newMap && keepMap) {
+      newMap.replaceWith(oldMap);
+      if (scroller && !resetScroll) sheet.querySelector('.sheet-scroll').scrollTop = prevScroll;
+    } else if (newMap) {
+      cartMapCleanup = CartBranchMap.mount(newMap, loadMenuBranches(), MENU.cafe.branch?.id, T);
+    }
   }
 
   function pushModal(entry) {
@@ -1461,6 +1480,14 @@
   // ───────── запуск
 
   let canSwitchCafe = false;
+  let branchRowsPromise;
+  function loadMenuBranches(cafe = MENU.cafe) {
+    if (!branchRowsPromise) branchRowsPromise = API.getBranches(cafe, CONFIG.branchesApiUrl).catch(error => {
+      branchRowsPromise = null;
+      throw error;
+    });
+    return branchRowsPromise;
+  }
 
   function renderMenuPage() {
     renderHeader(MENU.cafe, canSwitchCafe);
@@ -1526,7 +1553,7 @@
       const selected = new URLSearchParams(location.search).get('branch');
       let branch = null;
       if (selected !== null) {
-        const branches = await API.getBranches(cafe, CONFIG.branchesApiUrl);
+        const branches = await loadMenuBranches(cafe);
         branch = branches.find(b => b.id === selected) || null;
         if (!branch && !(selected === 'none' && branches.length === 0)) {
           state.branchPicker = { cafe, branches };

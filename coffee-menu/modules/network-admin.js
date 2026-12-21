@@ -16,8 +16,8 @@
     try { sessionStorage.setItem(sessionKey, JSON.stringify({ network, branch })); } catch { /* optional */ }
   }
   function read() {
-    try { return normalize(JSON.parse(localStorage.getItem(key(network, branch)))); }
-    catch { return normalize(); }
+    const row = networks.get(network)?.branches.find(item => item.id === branch);
+    return normalize(BranchHours.stored(row), row?.hours);
   }
   function option(value, label) { return new Option(label, value); }
   function el(tag, cls, value) {
@@ -75,8 +75,8 @@
     dayControls.forEach((control, i) => {
       const day = saved.days[i];
       control.mode.value = day.mode;
-      control.open.value = day.start || '';
-      control.close.value = day.end || '';
+      control.open.value = day.start || BranchHours.defaultDay().start;
+      control.close.value = day.end || BranchHours.defaultDay().end;
       control.sync();
     });
     updatePreview(saved);

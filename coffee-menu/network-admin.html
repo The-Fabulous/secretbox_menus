@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="secretbox-theme.css">
   <link rel="stylesheet" href="network-admin.css">
   <script src="api.js" defer></script>
+  <script src="modules/branch-hours.js" defer></script>
   <script src="modules/network-settings.js" defer></script>
   <script src="modules/network-admin.js" defer></script>
 </head>
@@ -47,7 +48,7 @@
         </select>
         <fieldset class="network-hours">
           <legend>Часы работы</legend>
-          <p class="hint">По местному времени филиала. Если закрытие раньше открытия, оно приходится на следующий день.</p>
+          <p class="hint">По умолчанию каждый день 07:00–00:00 по местному времени. Если закрытие раньше открытия, оно приходится на следующий день.</p>
           <div id="hoursRows"></div>
         </fieldset>
         <p id="branchPreview" class="network-preview"></p>

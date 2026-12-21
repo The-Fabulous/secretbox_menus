@@ -284,11 +284,13 @@
       </div>`;
   }
 
+  const cafeHours = cafe => BranchHours.display(cafe?.branch, I18N.lang, cafe?.hours);
+
   function renderHeader(cafe, canSwitch) {
     const name = cafe ? cafe.name : BRAND.name;
-    const addr = cafe && (cafe.address || cafe.city);
+    const addr = cafe && (cafe.address || cafe.city || cafeHours(cafe));
     const city = cafe?.branch ? branchCity(cafe.branch) : cafe?.city;
-    const sub = cafe ? [cafe.address && city, cafe.hours].filter(Boolean).join(' · ') : '';
+    const sub = cafe ? [cafe.address && city, cafeHours(cafe)].filter(Boolean).join(' · ') : '';
     const branchLink = cafe?.branch
       ? `https://the-fabulous.github.io/secretbox/#/branch/${encodeURIComponent(cafe.branch.id)}`
       : null;
@@ -302,7 +304,7 @@
           ${branchLink ? `<a class="address" href="${esc(branchLink)}" target="_blank" rel="noopener" title="${esc(T('open_map'))}">` : '<div class="address">'}
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12Z"/><circle cx="12" cy="10" r="2.6"/></svg>
             <span class="address-text">
-              <b>${esc(cafe.address || cafe.city)}</b>
+              <b>${esc(cafe.address || cafe.city || cafe.name)}</b>
               ${sub ? `<small>${esc(sub)}</small>` : ''}
             </span>
           ${branchLink ? '</a>' : '</div>'}` : ''}
@@ -868,7 +870,7 @@
     return `<section class="fulfillment-panel" aria-label="${esc(T(state.dineIn))}">
       <p class="demo-note">${T('demo_notice')}</p>
       ${pickup ? `<b>${T('pickup_point')}</b><p>${esc(address || T('pickup_address_pending'))}</p>
-        ${MENU.cafe.hours ? `<small>${esc(MENU.cafe.hours)}</small>` : ''}` :
+        <small>${esc(cafeHours(MENU.cafe))}</small>` :
         `${checkoutField('deliveryAddress', 'delivery_address', state.contact.address, 'text', 'street-address')}
         ${checkoutField('deliveryDetails', 'delivery_details', state.contact.details)}
         <p class="hint">${T('delivery_terms', { fee: fmt(delivery.fee), min: fmt(delivery.minOrder) })}
@@ -1445,7 +1447,7 @@
     const { cafe, branches } = state.branchPicker;
     renderHeader(null, false);
     const options = branches.length ? branches.map(branch => ({
-      id: branch.id, name: branch.address, detail: branchCity(branch),
+      id: branch.id, name: branch.address, detail: [branchCity(branch), BranchHours.display(branch, I18N.lang)].filter(Boolean).join(' · '),
     })) : [{ id: 'none', name: T('branch_none'), detail: T('branch_general') }];
     showScreen(`
       <a class="branch-back" href="./">← ${esc(T('branch_back'))}</a>
@@ -1564,7 +1566,7 @@
         }
       }
       MENU = await API.getMenu(cafe, styles);
-      if (branch) MENU.cafe = { ...cafe, branch, address: branch.address, city: branchCity(branch), hours: null };
+      if (branch) MENU.cafe = { ...cafe, branch, address: branch.address, city: branchCity(branch) };
       canSwitchCafe = cafes.length > 1;
       startMenu();
     } catch (err) {

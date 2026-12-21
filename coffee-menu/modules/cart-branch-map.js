@@ -43,6 +43,7 @@ const CartBranchMap = (() => {
   }
 
   function mount(root, rows, selectedId, t) {
+    const lang = root?.dataset.mapLang || document.documentElement.lang || 'en';
     let closed = false;
     let map;
     const status = root.querySelector('[data-branch-status]');
@@ -59,14 +60,14 @@ const CartBranchMap = (() => {
       surface.setAttribute('aria-label', t('cart_branch_map'));
       root.append(surface);
       if (selected) {
-        root.append(text('p', t('cart_branch_selected') + ': ' + selected.address, 'cart-map-current'));
+        root.append(text('p', t('cart_branch_selected') + ': ' + selected.address + ' · ' + BranchHours.display(selected, lang), 'cart-map-current'));
       }
       const addresses = document.createElement('details');
       addresses.className = 'cart-map-addresses';
       addresses.append(text('summary', t('cart_branch_addresses')));
       const list = document.createElement('ul');
       for (const branch of branches) {
-        const row = text('li', branch.address);
+        const row = text('li', branch.address + ' · ' + BranchHours.display(branch, lang));
         if (branch.id === selectedId) row.setAttribute('aria-current', 'true');
         list.append(row);
       }
@@ -100,7 +101,7 @@ const CartBranchMap = (() => {
             }),
             title: b.address, alt: (current ? t('cart_branch_selected') + ': ' : '') + b.address,
             zIndexOffset: current ? 1000 : 0,
-          }).addTo(map).bindPopup(text('span', b.address));
+          }).addTo(map).bindPopup(text('span', b.address + ' · ' + BranchHours.display(b, lang)));
         }
         map.fitBounds(pins.map(b => [b.lat, b.lon]), { padding: [38, 32], maxZoom: 15, animate: false });
       } catch {

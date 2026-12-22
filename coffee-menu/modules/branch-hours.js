@@ -15,7 +15,7 @@ const BranchHours = (() => {
     return 'secretbox:demo-network:v1:' + encodeURIComponent(network) + ':' + encodeURIComponent(branch);
   }
   function stored(branch) {
-    if (!branch?.id || !branch?.shop) return null;
+    if (branch?.network_id) return branch.schedule || null; if (!branch?.id || !branch?.shop) return null;
     try { return JSON.parse(globalThis.localStorage.getItem(key(branch.shop.trim().toLowerCase(), branch.id))); }
     catch { return null; }
   }
@@ -34,7 +34,9 @@ const BranchHours = (() => {
     }[language === 'kz' ? 'kk' : language] || ['default', 'closed', '24 hours', 'local demo'];
     const [fallback, off, all, demo] = labels;
     const manual = typeof branch?.hours === 'string' && branch.hours.trim();
-    const local = stored(branch)?.days;
+    const setting=stored(branch);
+    if(setting?.status==='inactive') return ({ru:'Не в строю',kk:'Жұмыс істемейді',en:'Out of service'})[language==='kz'?'kk':language]||'Out of service';
+    const local = setting?.days;
     if (!Array.isArray(local) || !local.some(d => d && d.mode !== 'unknown')) {
       return manual || (!branch && general) || defaultHours + ' (' + fallback + ')';
     }
@@ -51,7 +53,7 @@ const BranchHours = (() => {
       blocks.push((i === 0 && j === 6 ? '' : weekday(i) + (i === j ? '' : '–' + weekday(j)) + ' ') + week[i]);
       i = j + 1;
     }
-    return blocks.join(' · ') + ' (' + demo + ')';
+    return blocks.join(' · ') + (branch?.schedule ? '' : ' (' + demo + ')');
   }
   return { defaultHours, defaultDay, isTime, normalizedDay, parseDaily, key, stored, display };
 })();

@@ -1,60 +1,13 @@
 <!doctype html>
-<html lang="ru">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f8f6f1" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#1c1815" media="(prefers-color-scheme: dark)">
-  <title>Кабинет сети · SecretBox</title>
-  <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="secretbox-theme.css">
-  <link rel="stylesheet" href="network-admin.css">
-  <script src="api.js" defer></script>
-  <script src="modules/branch-hours.js" defer></script>
-  <script src="modules/network-settings.js" defer></script>
-  <script src="modules/network-admin.js" defer></script>
-</head>
-<body class="network-admin">
-  <header class="topbar">
-    <div class="container network-nav">
-      <a class="brand-wordmark" href="./"><span class="brand-mark" aria-hidden="true">S</span><span class="logo-text">SecretBox<span class="brand-period" aria-hidden="true">.</span></span></a>
-      <a href="./">← К каталогу</a>
-    </div>
-  </header>
-  <main class="container network-shell">
-    <p class="catalog-eyebrow">ДЕМО · КАБИНЕТ СЕТИ</p>
-    <h1>Филиалы и часы работы<span class="brand-period" aria-hidden="true">.</span></h1>
-    <p class="network-notice">Правки сохраняются только в этом браузере. Публичное меню и карта не меняются.</p>
-    <form class="network-card network-login" id="networkLogin">
-      <label for="networkSelect">Выбери сеть</label>
-      <select id="networkSelect" required disabled><option value="">Загружаем сети…</option></select>
-      <button class="btn-primary" id="networkEnter" type="submit" disabled>Войти в демо</button>
-    </form>
-    <p class="network-status" id="networkStatus" role="status" aria-live="polite"></p>
-    <section class="network-card" id="networkWorkspace" hidden aria-labelledby="networkName">
-      <div class="network-work-title">
-        <div><p class="catalog-eyebrow">Управление сетью</p><h2 id="networkName"></h2></div>
-        <button class="network-secondary" id="networkExit" type="button">Сменить сеть</button>
-      </div>
-      <p id="networkEmpty" hidden>У этой сети пока нет филиалов на карте SecretBox.</p>
-      <form id="branchEditor" hidden>
-        <label for="branchSelect">Филиал</label>
-        <select id="branchSelect"></select>
-        <label for="branchStatus">Статус филиала</label>
-        <select id="branchStatus">
-          <option value="unknown">Не указан</option>
-          <option value="active">В строю</option>
-          <option value="inactive">Не в строю</option>
-        </select>
-        <fieldset class="network-hours">
-          <legend>Часы работы</legend>
-          <p class="hint">По умолчанию каждый день 07:00–00:00 по местному времени. Если закрытие раньше открытия, оно приходится на следующий день.</p>
-          <div id="hoursRows"></div>
-        </fieldset>
-        <p id="branchPreview" class="network-preview"></p>
-        <button class="btn-primary" type="submit">Сохранить для этого филиала</button>
-      </form>
-    </section>
-  </main>
-</body>
-</html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Кабинет SecretBox</title>
+<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="secretbox-theme.css"><link rel="stylesheet" href="network-admin.css"><link rel="stylesheet" href="staff.css"></head>
+<body class="network-admin"><header class="topbar"><div class="container network-nav"><a class="brand-wordmark" href="./"><span class="brand-mark">S</span> SecretBox.</a><a href="https://the-fabulous.github.io/secretbox/">Карта и цены</a><a href="./">Меню</a></div></header>
+<main class="container network-shell"><p class="catalog-eyebrow">SECRETBOX / WORKSPACE</p><h1>Управление кофейнями.</h1><p id="who" class="network-notice">Проверяем аккаунт…</p><p id="msg" role="status" aria-live="polite"></p>
+<section id="signin" class="network-card" hidden><p>Войдите в свой аккаунт SecretBox. Гости могут просматривать каталог, но не изменять данные.</p><a class="btn-primary" href="https://the-fabulous.github.io/secretbox/">Войти в SecretBox</a></section>
+<section id="workspace" hidden><div class="network-card"><div class="staff-row"><label>Сеть<select id="net"></select></label><button id="logout" type="button" class="network-secondary">Выйти</button></div></div>
+<div id="super" hidden class="network-card"><h2>Управление сервисом</h2><form id="addNet"><label>Название новой сети<input required name="name" maxlength="100"></label><label>ID сети (латиницей)<input required pattern="[a-z0-9-]+" name="id"></label><button class="btn-primary">Добавить сеть</button></form>
+<form id="addBranch"><h3>Новый филиал выбранной сети</h3><label>Адрес<input required name="address" maxlength="300"></label><div class="staff-row"><label>Широта<input required type="number" step="any" min="-90" max="90" name="lat"></label><label>Долгота<input required type="number" step="any" min="-180" max="180" name="lon"></label></div><button class="btn-primary">Добавить филиал</button></form>
+<form id="assign"><h3>Доступ к выбранной сети</h3><p>Только для уже созданных аккаунтов приложения. Не выдаёт доступ к Supabase Dashboard.</p><label>Email аккаунта<input required type="email" name="email"></label><div class="staff-row"><button class="btn-primary" value="true">Назначить админа</button><button class="network-secondary" value="false">Отозвать доступ</button></div></form></div>
+<section class="network-card"><h2>Филиалы и расписание</h2><form id="hours"><label>Филиал<select id="branch" required></select></label><label>Статус<select id="status"><option value="unknown">Не указан</option><option value="active">В строю</option><option value="inactive">Не в строю</option></select></label><div id="days"></div><button class="btn-primary">Сохранить часы и статус</button></form><p id="noBranches" hidden>У сети пока нет филиалов.</p></section>
+<section class="network-card"><h2>Общее меню сети</h2><p>Изменения сохраняются для всех филиалов. Исходные файлы остаются нетронутыми.</p><form id="menu"><div id="menuRows"></div><div class="staff-row"><button type="button" id="addItem" class="network-secondary">Добавить позицию</button><button class="btn-primary">Опубликовать меню</button></div></form></section></section></main>
+<script src="vendor/supabase.js"></script><script src="modules/shared-db.js"></script><script src="api.js"></script><script src="modules/branch-hours.js"></script><script src="modules/staff.js"></script></body></html>

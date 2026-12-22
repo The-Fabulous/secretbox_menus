@@ -113,6 +113,10 @@ const API = (() => {
         // фирменный цвет кофейни: кнопки, акценты, выбранные варианты
         accent: c.theme && /^#[0-9a-f]{6}$/i.test(c.theme.accent) ? c.theme.accent : null,
       }));
+    if (typeof SB !== 'undefined') try {
+      const networks=await SB.read('sb_networks');
+      for(const n of networks) if(!cafes.some(c=>SB.network(c)===n.id)) cafes.push({id:n.id,network_id:n.id,file:null,name:n.name,logo:null,address:null,city:'Astana',hours:null,currency:'KZT',modules:{},accent:null});
+    } catch {}
     return { brand: { name: str(brand.name) || 'Меню', logo: str(brand.logo) }, cafes };
   }
 
@@ -128,11 +132,13 @@ const API = (() => {
   }
 
   function branchNetworkKey(cafe) {
+    if(typeof SB !== 'undefined') return SB.network(cafe);
     return MAP_SHOPS.get(cafe.id) || cafe.name.trim().toLowerCase();
   }
 
   async function getAllBranches(apiUrl) {
     let rows;
+    if(typeof SB !== 'undefined') try{ return await SB.branches(); }catch{}
     if (apiUrl) {
       try {
         const collection = await readBranchSource(apiUrl, 8000);
@@ -164,7 +170,7 @@ const API = (() => {
 
   async function getBranches(cafe, apiUrl) {
     const shop = branchNetworkKey(cafe);
-    return (await getAllBranches(apiUrl)).filter(branch => branch.shop.trim().toLowerCase() === shop);
+    return (await getAllBranches(apiUrl)).filter(branch => (branch.network_id || branch.shop.trim().toLowerCase()) === shop);
   }
 
   // Пути внутри вкладки относительны её JSON: папку можно переносить целиком.
@@ -310,7 +316,14 @@ const API = (() => {
   }
 
   async function getMenu(cafe, styles) {
-    const raw = (await getJSON(ENDPOINTS.menu(cafe))) || {};
+    let published=null;
+    if(typeof SB!=='undefined') try{published=await SB.menu(SB.network(cafe));}catch{}
+    if (!published && !cafe.file && ['Zebra','Slon','Espressoday'].includes(cafe.name)) {
+      try { const flat=await getJSON('https://raw.githubusercontent.com/The-Fabulous/secretbox/main/objects/'+encodeURIComponent(cafe.name)+'_menu.json');
+        published={categories:[],items:flat.items.map((x,i)=>({id:'legacy-'+i,name:x.name,category_id:'other',variants:[{variant_id:'v-'+i,measure:x.size_ml?x.size_ml+' мл':null,price:x.price}]}))};
+      }catch{}
+    }
+    const raw = published || (cafe.file ? (await getJSON(ENDPOINTS.menu(cafe))) : {}) || {};
 
     const cats = (Array.isArray(raw.categories) ? raw.categories : [])
       .filter(c => c && present(c.id))
@@ -320,7 +333,7 @@ const API = (() => {
     const items = (Array.isArray(raw.items) ? raw.items : [])
       .map((it, i) => normalizeItem(it, i, cats, styles, usedIds))
       .filter(Boolean);
-    items.forEach(item => { item.image = assetURL(item.image, cafe.file); });
+    items.forEach(item => { item.image = assetURL(item.image, cafe.file || "index.html"); });
 
     const groups = normalizeModifierGroups(raw.modifier_groups);
     items.forEach(item => {

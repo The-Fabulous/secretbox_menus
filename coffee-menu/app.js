@@ -311,7 +311,7 @@
         ${cafe?.branch ? `<a class="branch-change" href="${esc(branchUrl(cafe, 'choose', true))}">${esc(T('branch_change'))}</a>` : ''}
         ${cafe && state.table ? `<span class="table-pill">🪑 ${esc(T('table', { n: state.table }))}</span>` : ''}
         ${state.staff ? `
-          <a class="api-chip" href="admin.html">Управление меню</a>
+
           <button class="api-chip" type="button" data-api-open title="${esc(T('api_title'))}">
             <span class="api-dot ${state.api.status}"></span>${T('api_chip')}
           </button>` : ''}
@@ -1431,7 +1431,7 @@
             </a>`;
         }).join('')}
       </div>
-      <p class="catalog-demo-link"><a href="network-admin.html">${esc(T('network_demo'))}</a></p>`);
+`);
   }
 
   function branchUrl(cafe, branch, keepTable = false) {
@@ -1533,7 +1533,7 @@
     // режим персонала (на любой странице): ?staff=1 включает кнопку «Проверить API» в этом браузере, ?staff=0 выключает
     const staffParam = new URLSearchParams(location.search).get('staff');
     if (staffParam === '1' || staffParam === '0') writeStore('staff', staffParam === '1');
-    state.staff = readStore('staff', false) === true;
+    state.staff = false; // Staff access uses Supabase roles, not a URL flag.
     // прошлая версия кнопки хранила ключ в браузере — стираем, если он там остался
     try { localStorage.removeItem('staff:gemma_key'); } catch { /* приватный режим */ }
 
